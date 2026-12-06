@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>إدارة فيديوهات الأطفال</title>
+<title>فيديوهات الأطفال</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -40,77 +40,72 @@
   .list .date{color:var(--muted);font-size:.8rem;font-weight:400;display:block}
   .list button{padding:7px 12px;font-size:.85rem}
   .hidden{display:none!important}
+  .top{display:flex;align-items:center;justify-content:space-between}
+  button.icon{background:transparent;color:var(--muted);font-size:1.4rem;padding:6px 10px}
+  button.big{flex:1;padding:14px 18px;font-size:1.05rem}
+  .more{margin-top:10px}
+  .pick{display:block;margin:0;padding:16px;border:1px dashed #c9c1b1;border-radius:10px;background:#fbfaf7;text-align:center;cursor:pointer;font-weight:400;color:var(--muted)}
+  .pick.has{color:var(--ink);font-weight:700;border-style:solid;border-color:var(--accent)}
+  .visually-hidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
   .empty{color:var(--muted)}
 </style>
 </head>
 <body>
 <main>
-  <h1>إدارة فيديوهات الأطفال</h1>
-  <p class="sub">ارفع فيديو، اكتب اسم الطفل، واحصل على رمز يفتح الفيديو عند مسحه.</p>
+  <div class="top">
+    <h1>فيديوهات الأطفال</h1>
+    <button id="gear" class="icon" aria-label="الإعداد">⚙</button>
+  </div>
+  <p class="sub">اكتب اسم الطفل، اختر الفيديو، واحصل على رمزه.</p>
 
-  <section id="settingsBox">
-    <details id="settingsDetails">
-      <summary>الإعدادات</summary>
+  <section id="setupBox" class="hidden">
+    <h2>إعداد لمرة واحدة على هذا الجهاز</h2>
+    <label for="token">رمز الوصول</label>
+    <input id="token" type="password" autocomplete="off" dir="ltr">
+    <details class="more"><summary>خيارات إضافية</summary>
       <div class="row">
-        <div><label for="owner">اسم الحساب على غيت هب</label><input id="owner" type="text" autocomplete="off" dir="ltr"></div>
+        <div><label for="owner">اسم الحساب</label><input id="owner" type="text" autocomplete="off" dir="ltr"></div>
         <div><label for="repo">اسم المستودع</label><input id="repo" type="text" autocomplete="off" dir="ltr"></div>
       </div>
       <div class="row">
         <div><label for="branch">الفرع</label><input id="branch" type="text" value="main" dir="ltr"></div>
         <div><label for="site">عنوان الموقع</label><input id="site" type="url" dir="ltr"></div>
       </div>
-      <label for="token">رمز الوصول الشخصي</label>
-      <input id="token" type="password" autocomplete="off" dir="ltr">
-      <p class="hint">يُحفظ في هذا المتصفح فقط. أنشئه بصلاحية قراءة وكتابة المحتوى لهذا المستودع وحده.</p>
-      <div class="actions"><button id="saveSettings" class="ghost">حفظ الإعدادات</button></div>
     </details>
+    <div class="actions"><button id="saveSettings">حفظ</button></div>
+    <div id="setupStatus" class="status"></div>
   </section>
 
-  <section id="loginBox">
-    <h2>الدخول</h2>
-    <label for="password">كلمة سر الإدارة</label>
-    <input id="password" type="password" autocomplete="current-password">
-    <p class="hint">تشفّر قائمة الأطفال. في أول دخول تُنشأ القائمة بهذه الكلمة، فاحفظها جيدًا لأنها لا تُستعاد.</p>
-    <div class="actions"><button id="loginBtn">دخول</button></div>
-    <div id="loginStatus" class="status"></div>
+  <section>
+    <label for="childName">اسم الطفل</label>
+    <input id="childName" type="text" autocomplete="off">
+    <label>الفيديو</label>
+    <label for="video" class="pick"><span id="pickText">اضغط لاختيار الفيديو</span></label>
+    <input id="video" type="file" accept="video/*" class="visually-hidden">
+    <div class="actions"><button id="uploadBtn" class="big">رفع وتوليد الرمز</button></div>
+    <div id="upStatus" class="status"></div>
+    <progress id="upProgress" class="hidden" max="100" value="0"></progress>
   </section>
 
-  <div id="app" class="hidden">
-    <section>
-      <h2>إضافة طفل</h2>
-      <label for="childName">اسم الطفل</label>
-      <input id="childName" type="text" autocomplete="off">
-      <label for="video">ملف الفيديو</label>
-      <input id="video" type="file" accept="video/*">
-      <p class="hint">يُفضّل ألا يتجاوز ٥٠ ميغابايت، والحد الأقصى ٩٠.</p>
-      <div class="actions"><button id="uploadBtn">رفع وتوليد الرمز</button></div>
-      <div id="upStatus" class="status"></div>
-      <progress id="upProgress" class="hidden" max="100" value="0"></progress>
-    </section>
+  <section id="result" class="hidden">
+    <h2 id="resultTitle"></h2>
+    <canvas id="card"></canvas>
+    <div class="actions">
+      <button id="downloadBtn" class="big">تنزيل الصورة</button>
+      <button id="shareBtn" class="ghost">مشاركة</button>
+      <button id="copyBtn" class="ghost">نسخ الرابط</button>
+    </div>
+  </section>
 
-    <section id="result" class="hidden">
-      <h2 id="resultTitle"></h2>
-      <canvas id="card"></canvas>
-      <div class="actions">
-        <button id="shareBtn">مشاركة الصورة عبر واتساب</button>
-        <button id="downloadBtn" class="ghost">تنزيل الصورة</button>
-        <button id="waLinkBtn" class="ghost">إرسال الرابط عبر واتساب</button>
-        <button id="copyBtn" class="ghost">نسخ الرابط</button>
-      </div>
-      <p class="hint">يظهر الفيديو للمشاهدين بعد دقيقة أو دقيقتين من الرفع، ريثما يُنشر الموقع.</p>
-    </section>
-
-    <section>
-      <h2>الأطفال</h2>
-      <ul id="list" class="list"></ul>
-    </section>
-  </div>
+  <section id="historyBox" class="hidden">
+    <h2>آخر الرموز على هذا الجهاز</h2>
+    <ul id="list" class="list"></ul>
+  </section>
 </main>
 
 <script>
 const $ = s => document.querySelector(s);
 const te = new TextEncoder(), td = new TextDecoder();
-const MANIFEST = 'data/index.enc';
 const MAX_MB = 90;
 
 /* ---------- ترميز ---------- */
@@ -134,19 +129,31 @@ function siteBase(){
   if(!s){ s = cfg.repo && cfg.repo.toLowerCase()===`${cfg.owner}.github.io`.toLowerCase() ? `https://${cfg.owner}.github.io/` : `https://${cfg.owner}.github.io/${cfg.repo}/`; }
   return s.endsWith('/') ? s : s+'/';
 }
+const ready = () => cfg.token && cfg.owner && cfg.repo;
 function loadSettings(){
   try{ cfg = JSON.parse(localStorage.getItem('qrv-settings')||'{}'); }catch{ cfg = {}; }
   const g = guessFromLocation();
   cfg.owner = cfg.owner || g.owner || ''; cfg.repo = cfg.repo || g.repo || ''; cfg.branch = cfg.branch || 'main';
   $('#owner').value=cfg.owner; $('#repo').value=cfg.repo; $('#branch').value=cfg.branch; $('#site').value=cfg.site||''; $('#token').value=cfg.token||'';
-  if(!cfg.token || !cfg.owner || !cfg.repo) $('#settingsDetails').open = true;
+  $('#setupBox').classList.toggle('hidden', !!ready());
 }
-$('#saveSettings').onclick = () => {
-  cfg = {owner:$('#owner').value.trim(), repo:$('#repo').value.trim(), branch:$('#branch').value.trim()||'main', site:$('#site').value.trim(), token:$('#token').value.trim()};
+$('#gear').onclick = () => $('#setupBox').classList.toggle('hidden');
+$('#saveSettings').onclick = async () => {
+  const next = {owner:$('#owner').value.trim(), repo:$('#repo').value.trim(), branch:$('#branch').value.trim()||'main', site:$('#site').value.trim(), token:$('#token').value.trim()};
+  if(!next.token || !next.owner || !next.repo) return setStatus('#setupStatus','أدخل رمز الوصول.', true);
+  const prev = cfg; cfg = next;
+  setStatus('#setupStatus','جارٍ التحقق…');
+  try{
+    const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, {headers:headers()});
+    if(!r.ok) throw await ghError(r);
+    const j = await r.json();
+    if(j.permissions && !j.permissions.push) throw new Error('رمز الوصول لا يملك صلاحية الكتابة على هذا المستودع.');
+  }catch(e){ cfg = prev; return setStatus('#setupStatus', e.message, true); }
   try{ localStorage.setItem('qrv-settings', JSON.stringify(cfg)); }catch{}
-  $('#settingsDetails').open = false;
-  setStatus('#loginStatus','حُفظت الإعدادات.');
+  setStatus('#setupStatus','');
+  $('#setupBox').classList.add('hidden');
 };
+function setStatus(sel, msg, err){ const el=$(sel); el.textContent=msg||''; el.classList.toggle('err', !!err); }
 
 /* ---------- واجهة غيت هب ---------- */
 function apiUrl(path){ return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`; }
@@ -186,58 +193,19 @@ async function deleteFile(path, sha, message){
   if(!r.ok && r.status!==404) throw await ghError(r);
 }
 
-/* ---------- القائمة المشفّرة ---------- */
-let manifest=null, manifestSha=null, mKey=null, mSalt=null;
-async function deriveKey(pw, salt){
-  const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:250000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
-}
-async function loadManifest(pw){
-  const f = await getFile(MANIFEST);
-  if(!f){ mSalt=rand(16); mKey=await deriveKey(pw,mSalt); manifest={children:[]}; manifestSha=null; return true; }
-  const bytes = b64ToBytes(f.content.replace(/\s/g,''));
-  mSalt = bytes.slice(0,16);
-  mKey = await deriveKey(pw, mSalt);
-  let pt;
-  try{ pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes.slice(16,28)}, mKey, bytes.slice(28)); }
-  catch{ throw new Error('كلمة سر الإدارة غير صحيحة.'); }
-  manifest = JSON.parse(td.decode(pt)); manifestSha = f.sha; return false;
-}
-async function saveManifest(message){
-  const iv = rand(12);
-  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, mKey, te.encode(JSON.stringify(manifest))));
-  const all = new Uint8Array(16+12+ct.length); all.set(mSalt,0); all.set(iv,16); all.set(ct,28);
-  const r = await putFile(MANIFEST, bytesToB64(all), manifestSha, message);
-  manifestSha = r.content.sha;
-}
-
-/* ---------- الدخول ---------- */
-function setStatus(sel, msg, err){ const el=$(sel); el.textContent=msg||''; el.classList.toggle('err', !!err); }
-$('#loginBtn').onclick = async () => {
-  const pw = $('#password').value;
-  if(!cfg.token || !cfg.owner || !cfg.repo){ $('#settingsDetails').open=true; return setStatus('#loginStatus','أكمل الإعدادات أولًا.', true); }
-  if(pw.length < 6) return setStatus('#loginStatus','كلمة السر قصيرة، استخدم ستة أحرف على الأقل.', true);
-  $('#loginBtn').disabled = true; setStatus('#loginStatus','جارٍ التحقق…');
-  try{
-    const fresh = await loadManifest(pw);
-    if(fresh) await saveManifest('إنشاء قائمة الأطفال');
-    $('#loginBox').classList.add('hidden'); $('#app').classList.remove('hidden');
-    renderList();
-  }catch(e){ setStatus('#loginStatus', e.message, true); }
-  finally{ $('#loginBtn').disabled = false; }
-};
-$('#password').addEventListener('keydown', e => { if(e.key==='Enter') $('#loginBtn').click(); });
-
 /* ---------- الرفع ---------- */
+function updatePick(){ const f=$('#video').files[0]; $('#pickText').textContent = f ? f.name : 'اضغط لاختيار الفيديو'; $('.pick').classList.toggle('has', !!f); }
+$('#video').addEventListener('change', updatePick);
 $('#uploadBtn').onclick = async () => {
+  if(!ready()){ $('#setupBox').classList.remove('hidden'); return setStatus('#upStatus','أكمل الإعداد أولًا.', true); }
   const name = $('#childName').value.trim(), file = $('#video').files[0];
   if(!name) return setStatus('#upStatus','اكتب اسم الطفل.', true);
-  if(!file) return setStatus('#upStatus','اختر ملف الفيديو.', true);
-  if(file.size > MAX_MB*1024*1024) return setStatus('#upStatus',`حجم الملف أكبر من ${MAX_MB} ميغابايت. اضغطه ثم أعد المحاولة.`, true);
+  if(!file) return setStatus('#upStatus','اختر الفيديو.', true);
+  if(file.size > MAX_MB*1024*1024) return setStatus('#upStatus',`حجم الفيديو أكبر من ${MAX_MB} ميغابايت. اضغطه ثم أعد المحاولة.`, true);
   const btn = $('#uploadBtn'), prog = $('#upProgress');
   btn.disabled = true; prog.classList.remove('hidden'); prog.value = 0;
   try{
-    setStatus('#upStatus','جارٍ تشفير الفيديو…');
+    setStatus('#upStatus','جارٍ تجهيز الفيديو…');
     const key = await crypto.subtle.generateKey({name:'AES-GCM', length:256}, true, ['encrypt','decrypt']);
     const rawKey = new Uint8Array(await crypto.subtle.exportKey('raw', key));
     const meta = te.encode(JSON.stringify({n:name, t:file.type||'video/mp4'}));
@@ -251,13 +219,10 @@ $('#uploadBtn').onclick = async () => {
     const id = b64u(rand(8));
     setStatus('#upStatus','جارٍ الرفع…');
     await putFile(`v/${id}.bin`, b64, null, 'إضافة فيديو', p => prog.value = Math.round(p*100));
-    setStatus('#upStatus','جارٍ حفظ القائمة…');
-    const entry = {id, name, k:b64u(rawKey), d:Date.now(), s:file.size};
-    manifest.children.unshift(entry);
-    try{ await saveManifest('تحديث القائمة'); }
-    catch(e){ manifest.children.shift(); throw e; }
-    setStatus('#upStatus','تمّ. الرمز جاهز للمشاركة.');
-    $('#childName').value=''; $('#video').value='';
+    const entry = {id, name, k:b64u(rawKey), d:Date.now()};
+    recent.unshift(entry); saveHistory();
+    setStatus('#upStatus','تمّ. يصبح الفيديو متاحًا للمشاهدة خلال دقيقة أو دقيقتين.');
+    $('#childName').value=''; $('#video').value=''; updatePick();
     renderList(); await showCard(entry);
   }catch(e){ setStatus('#upStatus', e.message || 'حدث خطأ.', true); }
   finally{ btn.disabled = false; prog.classList.add('hidden'); }
@@ -292,27 +257,29 @@ async function showCard(entry){
   $('#result').classList.remove('hidden');
   $('#result').scrollIntoView({behavior:'smooth', block:'start'});
 }
+const fileName = () => (current.name.replace(/[\\/:*?"<>|#%&]+/g,' ').trim() || 'qr') + '.png';
 const cardBlob = () => new Promise(r => $('#card').toBlob(r, 'image/png'));
 function download(blob, fname){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 5000); }
 $('#shareBtn').onclick = async () => {
-  const blob = await cardBlob(), fname = `qr-${current.id}.png`;
+  const blob = await cardBlob(), fname = fileName();
   const file = new File([blob], fname, {type:'image/png'});
   if(navigator.canShare && navigator.canShare({files:[file]})){
     try{ await navigator.share({files:[file], title:`فيديو ${current.name}`}); return; }
     catch(e){ if(e.name==='AbortError') return; }
   }
   download(blob, fname);
-  alert('هذا المتصفح لا يدعم المشاركة المباشرة. نزّلنا الصورة، فأرسلها من واتساب كصورة أو كمستند للحفاظ على دقتها.');
 };
-$('#downloadBtn').onclick = async () => download(await cardBlob(), `qr-${current.id}.png`);
-$('#waLinkBtn').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`فيديو ${current.name}:\n${playUrl(current)}`), '_blank');
+$('#downloadBtn').onclick = async () => download(await cardBlob(), fileName());
 $('#copyBtn').onclick = async () => { try{ await navigator.clipboard.writeText(playUrl(current)); $('#copyBtn').textContent='نُسخ ✓'; setTimeout(()=>$('#copyBtn').textContent='نسخ الرابط',1500); }catch{ prompt('انسخ الرابط:', playUrl(current)); } };
 
-/* ---------- القائمة ---------- */
+/* ---------- السجل على هذا الجهاز ---------- */
+let recent = [];
+try{ recent = JSON.parse(localStorage.getItem('qrv-recent')||'[]'); }catch{}
+function saveHistory(){ try{ localStorage.setItem('qrv-recent', JSON.stringify(recent.slice(0,200))); }catch{} }
 function renderList(){
   const ul = $('#list'); ul.innerHTML='';
-  if(!manifest.children.length){ ul.innerHTML='<li class="empty">لا يوجد أطفال بعد.</li>'; return; }
-  for(const e of manifest.children){
+  $('#historyBox').classList.toggle('hidden', !recent.length);
+  for(const e of recent){
     const li = document.createElement('li');
     const nm = document.createElement('span'); nm.className='name'; nm.textContent=e.name;
     const dt = document.createElement('span'); dt.className='date'; dt.textContent=new Date(e.d).toLocaleDateString('ar'); nm.appendChild(dt);
@@ -327,15 +294,14 @@ async function removeChild(e, btn){
   try{
     const f = await getFile(`v/${e.id}.bin`);
     if(f) await deleteFile(`v/${e.id}.bin`, f.sha, 'حذف فيديو');
-    const i = manifest.children.indexOf(e);
-    manifest.children.splice(i,1);
-    try{ await saveManifest('تحديث القائمة'); }catch(err){ manifest.children.splice(i,0,e); throw err; }
+    recent = recent.filter(x => x.id !== e.id); saveHistory();
     if(current && current.id===e.id) $('#result').classList.add('hidden');
     renderList();
   }catch(err){ alert(err.message); btn.disabled=false; }
 }
 
 loadSettings();
+renderList();
 </script>
 </body>
 </html>
